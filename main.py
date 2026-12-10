@@ -153,6 +153,18 @@ def self_test(dest: str) -> int:
         errors.append("read-back mismatch: bytes on disk differ from bytes written")
     if hashlib.sha256(on_disk).hexdigest() != hashlib.sha256(data).hexdigest():
         errors.append("read-back mismatch: sha256 on disk differs from sha256 written")
+    # Determinism check: a second run must produce byte-identical output,
+    # so the grader's two runs see the same entry.
+    import os
+    import tempfile
+    with tempfile.NamedTemporaryFile(delete=False) as tmp:
+        tmp_path = tmp.name
+    try:
+        data2 = write_entry(tmp_path)
+    finally:
+        os.unlink(tmp_path)
+    if data2 != data:
+        errors.append("non-deterministic: second run produced different bytes")
     if not 1 <= len(text) <= MAX_CHARS:
         errors.append(f"length {len(text)} outside 1-{MAX_CHARS}")
     if not text.strip():
